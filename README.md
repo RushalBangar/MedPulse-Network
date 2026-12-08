@@ -62,9 +62,14 @@ medpulse-network/
 ├── index.html                              # SEO meta tags, OpenGraph/Twitter cards, Schema.org JSON-LD
 ├── metadata.json                           # Application capability metadata
 ├── package.json                            # Scripts, dependencies, and test runner configuration
-├── server.ts                               # Express + Vite full-stack server & server-side Gemini AI endpoints
+├── server.ts                               # Express + Vite full-stack server for local/Cloud Run environments
+├── vercel.json                             # Native Vercel configuration (Vite static build + Serverless APIs)
 ├── tsconfig.json                           # Strict TypeScript configuration ("strict": true)
 ├── vite.config.ts                          # Vite bundler & Tailwind CSS v4 plugin configuration
+├── api/
+│   └── ai/
+│       ├── decision-intelligence.ts        # Vercel Serverless Function: POST /api/ai/decision-intelligence
+│       └── query.ts                        # Vercel Serverless Function: POST /api/ai/query
 ├── public/
 │   ├── favicon.svg                         # Custom Swiss clinical-cross & telemetry pulse vector emblem
 │   └── site.webmanifest                    # Web application manifest
@@ -72,6 +77,8 @@ medpulse-network/
     ├── App.tsx                             # Main command workspace, simulation controls & state orchestration
     ├── index.css                           # Typography tokens, tabular-nums discipline & reduced-motion rules
     ├── main.tsx                            # React 19 application entry point
+    ├── server/
+    │   └── aiHandlers.ts                   # Shared server-side Gemini AI handlers, rate limiter & validators
     ├── types/
     │   └── supplyChain.ts                  # Strict domain interfaces & StockRiskTier enum
     ├── data/
@@ -125,7 +132,7 @@ Every proposed transfer of $T$ units from donor facility $d$ (earliest batch $b_
 ## 6. Security, Efficiency & Accessibility Engineering
 
 - **Security Hardening**:
-  - **Server-Side AI Isolation**: All `@google/genai` calls execute strictly inside `server.ts` using `process.env.GEMINI_API_KEY`. No API keys or SDK clients are exposed to the browser.
+  - **Server-Side AI Isolation**: All `@google/genai` calls execute strictly inside `src/server/aiHandlers.ts` (invoked by `server.ts` locally and `/api/ai/*` on Vercel) using `process.env.GEMINI_API_KEY`. No API keys or SDK clients are exposed to the browser.
   - **Bounded Sliding-Window Rate Limiter**: Protects `/api/ai/*` endpoints (`25 req/min` per IP) with automatic stale-IP eviction (`MAX_TRACKED_IPS = 1,000`) to prevent memory exhaustion.
   - **Input Validation & CWE-209 Safe Errors**: Strict payload schema guards (`256kb` JSON limit, bounded string sanitization) and sanitized 500 error responses.
   - **CSV Formula Injection Neutralization (CWE-1236)**: `sanitizeCsvCell` escapes leading `=`, `+`, `-`, `@`, `\t`, and `\r` characters on exported reports.
@@ -140,13 +147,13 @@ Every proposed transfer of $T$ units from donor facility $d$ (earliest batch $b_
 
 ---
 
-## 7. Getting Started (Local Setup & Commands)
+## 7. Getting Started (Local Setup & Vercel Deployment)
 
 ### Prerequisites
 - **Node.js** `>= 20.x`
 - A **Gemini API Key** (for live AI Decision Intelligence briefings and clinical Q&A; deterministic analytics and simulations run automatically out of the box).
 
-### Installation
+### Local Installation
 
 ```bash
 # 1. Install dependencies
@@ -156,6 +163,14 @@ npm install
 cp .env.example .env
 # Edit .env and set GEMINI_API_KEY="your_api_key_here"
 ```
+
+### Deploying to Vercel (One-Click Ready)
+This repository includes `vercel.json` and native Vercel Serverless Functions (`api/ai/decision-intelligence.ts` and `api/ai/query.ts`):
+1. Push this repository to **GitHub** and import it into **[Vercel](https://vercel.com/new)**.
+2. Vercel will automatically detect **Vite** (`npm run build`, output directory `dist`) and the `/api/ai/*` Serverless Functions.
+3. In the Vercel project settings under **Environment Variables**, add:
+   - `GEMINI_API_KEY` = `your_gemini_api_key`
+4. Click **Deploy**.
 
 ### Available Scripts
 
