@@ -1,0 +1,6 @@
+{
+  "name": "MedPulse Network — Clinical Medicine Supply Intelligence",
+  "description": "AI-powered healthcare medicine supply intelligence platform that predicts stockouts, prevents batch expiry wastage, and coordinates inter-facility stock redistribution.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
