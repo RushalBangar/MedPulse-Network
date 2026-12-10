@@ -10,6 +10,8 @@
 import {
   INITIAL_INVENTORY,
   StockRiskTier,
+} from "../data/pharmacyNetwork";
+import {
   cloneInventoryRecords,
   applyTransferToInventory,
   addBatchReceiptToInventory,
@@ -20,7 +22,7 @@ import {
   computeProcurementRecommendations,
   computeNetworkKpis,
   sanitizeCsvCell,
-} from "../data/pharmacyNetwork";
+} from "../services/supplyIntelligenceEngine";
 
 export interface ValidationTestCase {
   id: string;
@@ -336,8 +338,10 @@ export function runSupplyIntelligenceTestSuite(): {
         p.medicineId === "MED-X" &&
         p.fromFacilityId === "FAC-B" &&
         p.toFacilityId === "FAC-A"
-    )!;
-    const mutatedInventory = applyTransferToInventory(baseInventory, xferX);
+    );
+    const mutatedInventory = xferX
+      ? applyTransferToInventory(baseInventory, xferX)
+      : baseInventory;
     const postPreds = computeStockoutPredictions(mutatedInventory, 1.0);
     const postXA = postPreds.find(
       (p) => p.facilityId === "FAC-A" && p.medicineId === "MED-X"
@@ -402,15 +406,15 @@ export function runSupplyIntelligenceTestSuite(): {
     });
     const facCRec = withNewBatch.find(
       (r) => r.facilityId === "FAC-C" && r.medicineId === "MED-X"
-    )!;
+    );
     const newExpiryItems = computeExpiryIntelligence(withNewBatch, 1.0);
     const urgentExpiry = newExpiryItems.find(
       (e) => e.batchId === "LOT-X-URGENT"
     );
     // FAC-C burns 1.0/day -> in 10 days consumes 10u -> 25u unconsumed wastage
     const passed =
-      facCRec.currentUnits === 55 &&
-      facCRec.batches[0].batchId === "LOT-X-URGENT" &&
+      facCRec?.currentUnits === 55 &&
+      facCRec.batches[0]?.batchId === "LOT-X-URGENT" &&
       urgentExpiry?.unconsumedWastageUnits === 25;
 
     results.push({
@@ -419,7 +423,7 @@ export function runSupplyIntelligenceTestSuite(): {
       title: "Dynamic Batch Lot Receipt & FEFO Queue Prioritization",
       expectedSummary:
         "LOT-X-URGENT placed at front of FEFO queue; 25u wastage detected",
-      actualSummary: `Front batch=${facCRec.batches[0].batchId}; total=${facCRec.currentUnits}u; wastage=${urgentExpiry?.unconsumedWastageUnits}u`,
+      actualSummary: `Front batch=${facCRec?.batches[0]?.batchId}; total=${facCRec?.currentUnits}u; wastage=${urgentExpiry?.unconsumedWastageUnits}u`,
       passed,
       durationMs: Number((performance.now() - t0).toFixed(2)),
     });
@@ -435,11 +439,11 @@ export function runSupplyIntelligenceTestSuite(): {
     });
     const facBRec = afterDispense.find(
       (r) => r.facilityId === "FAC-B" && r.medicineId === "MED-X"
-    )!;
-    const lot812After = facBRec.batches.find((b) => b.batchId === "LOT-X-812");
+    );
+    const lot812After = facBRec?.batches.find((b) => b.batchId === "LOT-X-812");
     // LOT-X-812 had 45 units -> 15 dispensed from earliest batch -> 30 units remaining in LOT-X-812
     const passed =
-      facBRec.currentUnits === 85 && lot812After?.units === 30;
+      facBRec?.currentUnits === 85 && lot812After?.units === 30;
 
     results.push({
       id: "TC-14",
@@ -447,7 +451,7 @@ export function runSupplyIntelligenceTestSuite(): {
       title: "Emergency ICU Dispense FEFO Earliest-Lot Deduction",
       expectedSummary:
         "15u deducted strictly from earliest expiring LOT-X-812 (45u -> 30u)",
-      actualSummary: `FAC-B total=${facBRec.currentUnits}u; LOT-X-812 remaining=${lot812After?.units}u`,
+      actualSummary: `FAC-B total=${facBRec?.currentUnits}u; LOT-X-812 remaining=${lot812After?.units}u`,
       passed,
       durationMs: Number((performance.now() - t0).toFixed(2)),
     });

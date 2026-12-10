@@ -135,7 +135,15 @@ export const FacilityMatrixSection: React.FC<FacilityMatrixSectionProps> =
                         const pred = allPredictions.find(
                           (p) =>
                             p.facilityId === fac.id && p.medicineId === med.id
-                        )!;
+                        );
+                        if (!pred) {
+                          return (
+                            <td
+                              key={fac.id}
+                              className="py-4 px-4 align-top min-w-[190px]"
+                            />
+                          );
+                        }
                         const expRisk = allExpiryRisks.find(
                           (e) =>
                             e.facilityId === fac.id &&
@@ -152,14 +160,14 @@ export const FacilityMatrixSection: React.FC<FacilityMatrixSectionProps> =
                             ? "text-teal-700 font-semibold"
                             : "text-slate-700 font-medium";
 
-                        const barFillColor =
+                        const barStrokeHex =
                           pred.riskTier === StockRiskTier.CRITICAL
-                            ? "bg-red-600"
+                            ? "#DC2626"
                             : pred.riskTier === StockRiskTier.WARNING
-                            ? "bg-amber-500"
+                            ? "#F59E0B"
                             : pred.riskTier === StockRiskTier.SURPLUS
-                            ? "bg-teal-600"
-                            : "bg-slate-700";
+                            ? "#0D9488"
+                            : "#334155";
 
                         const barPct = Math.min(
                           100,
@@ -168,6 +176,13 @@ export const FacilityMatrixSection: React.FC<FacilityMatrixSectionProps> =
                             Math.round((pred.daysToStockout / 45) * 100)
                           )
                         );
+
+                        const sparkFillHex =
+                          pred.riskTier === StockRiskTier.CRITICAL
+                            ? "#F87171"
+                            : pred.riskTier === StockRiskTier.SURPLUS
+                            ? "#14B8A6"
+                            : "#94A3B8";
 
                         return (
                           <td
@@ -213,16 +228,30 @@ export const FacilityMatrixSection: React.FC<FacilityMatrixSectionProps> =
                               </div>
                             </div>
 
-                            {/* Precision Coverage Horizon Gauge Bar */}
-                            <div
-                              className="mt-2 w-full h-1.5 bg-slate-100 rounded-full overflow-hidden relative"
+                            {/* Precision Coverage Horizon Gauge Bar (Pure SVG) */}
+                            <svg
+                              viewBox="0 0 100 6"
+                              preserveAspectRatio="none"
                               aria-hidden="true"
+                              className="mt-2 w-full h-1.5 rounded-full overflow-hidden block"
                             >
-                              <div
-                                style={{ width: `${barPct}%` }}
-                                className={`h-full rounded-full transition-all duration-150 ${barFillColor}`}
+                              <rect
+                                x="0"
+                                y="0"
+                                width="100"
+                                height="6"
+                                rx="3"
+                                fill="#F1F5F9"
                               />
-                            </div>
+                              <rect
+                                x="0"
+                                y="0"
+                                width={barPct}
+                                height="6"
+                                rx="3"
+                                fill={barStrokeHex}
+                              />
+                            </svg>
 
                             <div className="mt-1.5 flex items-center justify-between gap-1.5 font-mono tabular-nums">
                               <span className={statusColor}>
@@ -241,39 +270,35 @@ export const FacilityMatrixSection: React.FC<FacilityMatrixSectionProps> =
                                 </span>
                               </span>
 
-                              {/* 14-Day Historical Burn Sparkline Bars */}
-                              <div
-                                className="flex items-end gap-0.5 h-3"
+                              {/* 14-Day Historical Burn Sparkline Bars (Pure SVG) */}
+                              <svg
+                                width="44"
+                                height="12"
+                                viewBox="0 0 44 12"
                                 role="img"
                                 aria-label={`14-day consumption trend for ${med.benchmarkLabel} at ${fac.code}, averaging ${pred.effectiveDailyBurn} units per day`}
+                                className="shrink-0"
                               >
                                 {pred.historical14DayBurn
                                   .slice(-8)
                                   .map((val, i) => {
-                                    const heightPct = Math.min(
-                                      100,
-                                      Math.max(
-                                        25,
-                                        Math.round((val / 3.0) * 100)
-                                      )
+                                    const barH = Math.min(
+                                      12,
+                                      Math.max(3, Math.round((val / 3.0) * 12))
                                     );
                                     return (
-                                      <span
+                                      <rect
                                         key={i}
-                                        style={{ height: `${heightPct}%` }}
-                                        className={`w-1 rounded-xs ${
-                                          pred.riskTier ===
-                                          StockRiskTier.CRITICAL
-                                            ? "bg-red-400"
-                                            : pred.riskTier ===
-                                              StockRiskTier.SURPLUS
-                                            ? "bg-teal-500"
-                                            : "bg-slate-400"
-                                        }`}
+                                        x={i * 5.5}
+                                        y={12 - barH}
+                                        width="3.8"
+                                        height={barH}
+                                        rx="1"
+                                        fill={sparkFillHex}
                                       />
                                     );
                                   })}
-                              </div>
+                              </svg>
                             </div>
 
                             {expRisk && (

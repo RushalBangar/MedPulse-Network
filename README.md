@@ -74,7 +74,7 @@ medpulse-network/
 │   ├── favicon.svg                         # Custom Swiss clinical-cross & telemetry pulse vector emblem
 │   └── site.webmanifest                    # Web application manifest
 └── src/
-    ├── App.tsx                             # Main command workspace, simulation controls & state orchestration
+    ├── App.tsx                             # Declarative root layout orchestrator
     ├── index.css                           # Typography tokens, tabular-nums discipline & reduced-motion rules
     ├── main.tsx                            # React 19 application entry point
     ├── server/
@@ -84,11 +84,19 @@ medpulse-network/
     ├── data/
     │   └── pharmacyNetwork.ts              # Facilities A/B/C, transit corridors, 5-medicine formulary & benchmark state
     ├── services/
-    │   └── supplyIntelligenceEngine.ts     # Pure O(N) pre-indexed analytical engines & immutable state transitions
+    │   ├── inventoryMutations.ts           # Pure immutable inventory transitions, FEFO deductions & CSV sanitizer
+    │   └── supplyIntelligenceEngine.ts     # Pure O(N) pre-indexed analytical engines (Stockout, Expiry, Redistribution, PO)
+    ├── hooks/
+    │   └── useSupplyNetworkState.ts        # Custom hook encapsulating network state, memoized selectors & actions
+    ├── utils/
+    │   └── exportUtils.ts                  # CSV telemetry report generator & canonical SEO link synchronization
     ├── components/
+    │   ├── CommandHeader.tsx               # 3-zone sticky top command bar & mobile navigation strip
+    │   ├── SimulationToolbar.tsx           # Operator command bar, scenario stress-tester & 4-card KPI strip
     │   ├── BenchmarkWalkthroughBanner.tsx  # Interactive 5-step guided scenario walkthrough
-    │   ├── NetworkTopologyMap.tsx          # Interactive SVG regional corridor map & 24-day depletion curve simulator
-    │   ├── FacilityMatrixSection.tsx       # Cross-facility stock comparison matrix with 14-day sparklines
+    │   ├── NetworkTopologyMap.tsx          # Interactive SVG regional corridor map with keyboard accessibility
+    │   ├── DepletionTrajectoryCard.tsx     # 24-day pre- vs post-redistribution depletion trajectory simulator
+    │   ├── FacilityMatrixSection.tsx       # Cross-facility stock comparison matrix with SVG sparklines
     │   ├── DecisionIntelligencePanel.tsx   # Explainable AI Decision Intelligence & clinical Q&A advisor
     │   ├── RedistributionSection.tsx       # 3-constraint transfer proposals & session dispatch ledger
     │   ├── TransferVoucherModal.tsx        # Printable/exportable (JSON) clinical chain-of-custody manifest

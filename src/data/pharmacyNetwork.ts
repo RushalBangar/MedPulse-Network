@@ -13,7 +13,6 @@ import {
 } from "../types/supplyChain";
 
 export * from "../types/supplyChain";
-export * from "../services/supplyIntelligenceEngine";
 
 export const FACILITIES: Facility[] = [
   {

@@ -92,27 +92,52 @@ function isPlainObject(val: unknown): val is Record<string, unknown> {
   return typeof val === "object" && val !== null && !Array.isArray(val);
 }
 
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function hasForbiddenKeys(val: unknown, depth = 0): boolean {
+  if (depth > 8 || typeof val !== "object" || val === null) return false;
+  if (Array.isArray(val)) {
+    return val.some((item) => hasForbiddenKeys(item, depth + 1));
+  }
+  for (const key of Object.keys(val)) {
+    if (FORBIDDEN_KEYS.has(key)) return true;
+    const child = (val as Record<string, unknown>)[key];
+    if (hasForbiddenKeys(child, depth + 1)) return true;
+  }
+  return false;
+}
+
 function parseBody(rawBody: unknown): Record<string, unknown> | null {
-  if (isPlainObject(rawBody)) return rawBody;
+  let candidate: unknown = rawBody;
   if (typeof rawBody === "string" && rawBody.trim().length > 0) {
     try {
-      const parsed: unknown = JSON.parse(rawBody);
-      return isPlainObject(parsed) ? parsed : null;
+      candidate = JSON.parse(rawBody);
     } catch {
       return null;
     }
   }
-  return null;
+  if (!isPlainObject(candidate)) return null;
+  if (hasForbiddenKeys(candidate)) return null;
+  return candidate;
 }
 
 function sanitizeText(input: unknown, maxLength: number): string {
   if (typeof input !== "string") return "";
-  return input.trim().slice(0, maxLength);
+  return input
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .trim()
+    .slice(0, maxLength);
 }
 
 function applySecurityHeaders(res: ApiResponse): void {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader(
+    "Strict-Transport-Security",
+    "max-age=31536000; includeSubDomains"
+  );
   res.setHeader(
     "Permissions-Policy",
     "geolocation=(), microphone=(), camera=()"
@@ -152,7 +177,10 @@ export async function handleDecisionIntelligence(
       return;
     }
 
-    const focusMedicineId = sanitizeText(body.focusMedicineId, 64);
+    const rawFocusId = sanitizeText(body.focusMedicineId, 64);
+    const focusMedicineId = /^[A-Za-z0-9_-]{1,64}$/.test(rawFocusId)
+      ? rawFocusId
+      : "";
     const activeScenarioName =
       sanitizeText(body.activeScenarioName, 120) ||
       "Baseline Clinical Operations";
